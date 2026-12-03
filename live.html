@@ -7,7 +7,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Live Games — Anointed ODDS</title>
-<meta name="description" content="Live scores, results and fixtures for football, basketball, NFL, baseball and hockey.">
+<meta name="description" content="Live scores, results and fixtures for football, basketball, tennis, UFC, NFL, baseball and hockey.">
 <meta name="theme-color" content="#0E1B15">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -190,6 +190,10 @@
   .live-header{margin-bottom:8px;}
   .soon-header, .finished-header{margin-top:16px; margin-bottom:8px;}
   section.live{padding-top:10px;}
+
+  .m-winner{font-weight:700 !important; color:var(--text);}
+  .m-sub{grid-column:2 / -1; text-align:center; font-size:0.68rem; color:var(--text-dim); margin-top:-3px;}
+  .mrow.has-sub .m-status{grid-row:1 / span 2;}
 </style>
 </head>
 <body>
@@ -211,7 +215,7 @@
 <div class="wrap">
   <section class="hero">
     <h1>Live Games</h1>
-    <p>Live scores, results and fixtures across football, basketball, NFL, baseball and hockey. Browse any day, past or upcoming.</p>
+    <p>Live scores, results and fixtures across football, basketball, tennis, UFC, NFL, baseball and hockey. Browse any day, past or upcoming.</p>
     <div class="last-updated" id="last-updated"></div>
   </section>
 
@@ -393,10 +397,84 @@ const FOOTBALL_LEAGUES = [
 const SPORTS = {
   football:   { label: "⚽ Football",   sportPath: "soccer",     leagues: FOOTBALL_LEAGUES,  flagMap: LEAGUE_FLAG_MAP,            ownDetailPage: true,  usDates: false },
   basketball: { label: "🏀 Basketball", sportPath: "basketball", leagues: ["nba", "wnba"],    flagMap: { nba: "🏀", wnba: "🏀" },  ownDetailPage: false, usDates: true },
+  tennis:     { label: "🎾 Tennis",     sportPath: "tennis",     leagues: ["atp", "wta"],     flagMap: { atp: "🎾", wta: "🎾" },   ownDetailPage: false, usDates: true, kind: "tennis", standings: false },
+  mma:        { label: "🥊 UFC",        sportPath: "mma",        leagues: ["ufc"],            flagMap: { ufc: "🥊" },              ownDetailPage: false, usDates: true, kind: "mma",    standings: false },
   nfl:        { label: "🏈 NFL",        sportPath: "football",   leagues: ["nfl"],            flagMap: { nfl: "🏈" },              ownDetailPage: false, usDates: true },
   baseball:   { label: "⚾ Baseball",   sportPath: "baseball",   leagues: ["mlb"],            flagMap: { mlb: "⚾" },              ownDetailPage: false, usDates: true },
   hockey:     { label: "🏒 Hockey",     sportPath: "hockey",     leagues: ["nhl"],            flagMap: { nhl: "🏒" },              ownDetailPage: false, usDates: true },
 };
+
+// ---- Individual-sport adapters (tennis, UFC) ----
+// These sports have no home/away teams. ESPN gives an event (a tournament, or a fight card)
+// holding competitions (the matches / bouts), each with two competitors that carry an
+// `athlete` (or a `roster` for doubles). Each match is reshaped into the event layout the
+// rows already understand, so search, filters, favourites and the date logic all keep working.
+function athleteSide(c, homeAway) {
+  const ath = c.athlete || {};
+  const base = ath.shortName || ath.displayName || (c.roster && (c.roster.shortDisplayName || c.roster.displayName)) || "TBD";
+  const name = c.tournamentSeed ? `${base} (${c.tournamentSeed})` : base;
+  const id = String(c.id || ath.id || base);
+  return { homeAway, score: "", winner: c.winner === true, team: { id, displayName: name, shortDisplayName: name, logo: (ath.flag && ath.flag.href) || "" } };
+}
+// Games per set come from linescores[].value. A set only counts as won once it is
+// complete (6+ games with a 2-game lead, or 7); a finished match counts every set.
+function tennisSets(a, b, finished) {
+  const la = (a.linescores || []).map((x) => Number(x.value)), lb = (b.linescores || []).map((x) => Number(x.value));
+  let wa = 0, wb = 0; const sets = [];
+  for (let i = 0; i < Math.min(la.length, lb.length); i++) {
+    const x = la[i], y = lb[i];
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    sets.push(`${x}-${y}`);
+    const hi = Math.max(x, y), lo = Math.min(x, y);
+    if (finished || (hi >= 6 && hi - lo >= 2) || hi === 7) { if (x > y) wa++; else if (y > x) wb++; }
+  }
+  return { wa, wb, sets };
+}
+function statusOf(c, event) {
+  const type = (c.status && c.status.type) || (event.status && event.status.type) || {};
+  return { displayClock: (c.status && c.status.displayClock) || "", period: c.status && c.status.period,
+    type: { state: type.state, name: type.name, detail: type.detail, shortDetail: type.shortDetail || type.detail } };
+}
+function tennisMatches(event) {
+  const comps = Array.isArray(event.groupings) && event.groupings.length
+    ? event.groupings.flatMap((g) => g.competitions || []) : (event.competitions || []);
+  return comps.map((c, idx) => {
+    const cs = c.competitors || [];
+    if (cs.length < 2) return null;
+    const status = statusOf(c, event);
+    const a = athleteSide(cs[0], "home"), b = athleteSide(cs[1], "away");
+    const { wa, wb, sets } = tennisSets(cs[0], cs[1], status.type.state === "post");
+    a.score = String(wa); b.score = String(wb);
+    if (status.type.state === "post" && !a.winner && !b.winner) { a.winner = wa > wb; b.winner = wb > wa; }
+    const round = c.round && c.round.displayName;
+    return { id: `${event.id}:${c.id || idx}`, date: c.date || event.date, leagueLabel: event.name || event.shortName || "Tennis",
+      links: event.links || [], sub: [round, sets.join("  ")].filter(Boolean).join(" · "),
+      competitions: [{ status, competitors: [a, b] }] };
+  }).filter(Boolean);
+}
+function mmaBouts(event) {
+  return (event.competitions || []).map((c, idx) => {
+    const cs = c.competitors || [];
+    if (cs.length < 2) return null;
+    const status = statusOf(c, event);
+    return { id: `${event.id}:${c.id || idx}`, date: c.date || event.date, leagueLabel: event.name || event.shortName || "UFC",
+      links: event.links || [], sub: status.type.state === "in" && status.period ? `Round ${status.period}` : "",
+      competitions: [{ status, competitors: [athleteSide(cs[0], "home"), athleteSide(cs[1], "away")] }] };
+  }).filter(Boolean);
+}
+// The page ESPN shows for an event: its "summary" link when it has one, otherwise the
+// first link it lists (that is what ESPN's own clients use). Never assumes `rel` exists.
+function eventLink(event) {
+  const links = Array.isArray(event.links) ? event.links : [];
+  const summary = links.find((l) => l && [].concat(l.rel || []).includes("summary"));
+  return ((summary || links[0] || {}).href) || null;
+}
+function normalizeEvents(kind, data) {
+  const events = (data && data.events) || [];
+  if (kind === "tennis") return events.flatMap(tennisMatches);
+  if (kind === "mma") return events.flatMap(mmaBouts);
+  return events;
+}
 
 let currentSport = "football";
 try { const saved = localStorage.getItem("sureodds_sport"); if (saved && SPORTS[saved]) currentSport = saved; } catch (e) {}
@@ -534,18 +612,18 @@ function matchCard(event, slug, isLive, leagueName) {
     href = `match.html?${params.toString()}`;
   } else {
     // match.html is built around football data, so other sports open ESPN's box score.
-    const summaryLink = (event.links && event.links.find((l) => l.rel.includes("summary"))) || null;
-    href = summaryLink ? summaryLink.href : null;
+    href = eventLink(event);
     newTab = true;
   }
   const click = href ? ` onclick="window.open('${href}', '${newTab ? "_blank', 'noopener" : "_self"}')"` : "";
 
   return `
-    <div class="live-card mrow${href ? " clickable" : ""}"${click}>
+    <div class="live-card mrow${event.sub ? " has-sub" : ""}${href ? " clickable" : ""}"${click}>
       <div class="m-status">${statusBadge}</div>
-      <div class="m-team">${teamStar(home.team)}<img src="${esc(home.team.logo || "")}" alt="" onerror="this.style.display='none'"><span>${esc(home.team.shortDisplayName || home.team.displayName)}</span></div>
-      <div class="m-score${isLive ? " is-live" : ""}">${esc(home.score)} - ${esc(away.score)}</div>
-      <div class="m-team m-away"><span>${esc(away.team.shortDisplayName || away.team.displayName)}</span><img src="${esc(away.team.logo || "")}" alt="" onerror="this.style.display='none'">${teamStar(away.team)}</div>
+      <div class="m-team">${teamStar(home.team)}<img src="${esc(home.team.logo || "")}" alt="" onerror="this.style.display='none'"><span class="${home.winner === true ? "m-winner" : ""}">${esc(home.team.shortDisplayName || home.team.displayName)}</span></div>
+      ${(home.score === "" && away.score === "") ? `<div class="m-score m-vs">vs</div>` : `<div class="m-score${isLive ? " is-live" : ""}">${esc(home.score)} - ${esc(away.score)}</div>`}
+      <div class="m-team m-away"><span class="${away.winner === true ? "m-winner" : ""}">${esc(away.team.shortDisplayName || away.team.displayName)}</span><img src="${esc(away.team.logo || "")}" alt="" onerror="this.style.display='none'">${teamStar(away.team)}</div>
+      ${event.sub ? `<div class="m-sub">${esc(event.sub)}</div>` : ""}
     </div>`;
 }
 
@@ -568,18 +646,18 @@ function soonCard(event, kickoffMs, now, slug, leagueName) {
     });
     href = `match.html?${linkParams.toString()}`;
   } else {
-    const summaryLink = (event.links && event.links.find((l) => l.rel.includes("summary"))) || null;
-    href = summaryLink ? summaryLink.href : null;
+    href = eventLink(event);
     newTab = true;
   }
   const click = href ? ` onclick="window.open('${href}', '${newTab ? "_blank', 'noopener" : "_self"}')"` : "";
 
   return `
-    <div class="soon-card mrow${href ? " clickable" : ""}"${click}>
+    <div class="soon-card mrow${event.sub ? " has-sub" : ""}${href ? " clickable" : ""}"${click}>
       <div class="m-status"><span class="m-time">${esc(kickoffTime)}</span><span class="m-cd">${countdown}</span></div>
-      <div class="m-team">${teamStar(home.team)}<img src="${esc(home.team.logo || "")}" alt="" onerror="this.style.display='none'"><span>${esc(home.team.shortDisplayName || home.team.displayName)}</span></div>
+      <div class="m-team">${teamStar(home.team)}<img src="${esc(home.team.logo || "")}" alt="" onerror="this.style.display='none'"><span class="${home.winner === true ? "m-winner" : ""}">${esc(home.team.shortDisplayName || home.team.displayName)}</span></div>
       <div class="m-score m-vs">vs</div>
-      <div class="m-team m-away"><span>${esc(away.team.shortDisplayName || away.team.displayName)}</span><img src="${esc(away.team.logo || "")}" alt="" onerror="this.style.display='none'">${teamStar(away.team)}</div>
+      <div class="m-team m-away"><span class="${away.winner === true ? "m-winner" : ""}">${esc(away.team.shortDisplayName || away.team.displayName)}</span><img src="${esc(away.team.logo || "")}" alt="" onerror="this.style.display='none'">${teamStar(away.team)}</div>
+      ${event.sub ? `<div class="m-sub">${esc(event.sub)}</div>` : ""}
     </div>`;
 }
 
@@ -649,7 +727,7 @@ async function loadLiveScores() {
     const results = await Promise.allSettled(
       cfg.leagues.map(async (slug) => {
         if (!cfg.usDates) return { slug, data: await getScoreboard(slug, todayStr) };
-        // US leagues file games under US dates, so an evening game there is a
+        // US leagues (and tennis/UFC, which run worldwide) file games under their own dates, so a game can be a
         // late-night game for you. Fetch the day before as well, then keep only
         // games whose kickoff falls on the selected day in the viewer's own time.
         const [a, b] = await Promise.all([
@@ -658,7 +736,7 @@ async function loadLiveScores() {
         ]);
         const seen = new Set();
         const events = [];
-        [a, b].forEach((d) => ((d && d.events) || []).forEach((e) => {
+        [a, b].forEach((d) => normalizeEvents(cfg.kind, d).forEach((e) => {
           if (seen.has(e.id)) return;
           seen.add(e.id);
           if (new Date(e.date).toDateString() === currentDate.toDateString()) events.push(e);
@@ -683,6 +761,7 @@ async function loadLiveScores() {
           const comp = e.competitions && e.competitions[0];
           if (!comp || !comp.status || !comp.status.type) return;
           const type = comp.status.type;
+          const evLeague = e.leagueLabel ? (flag ? `${flag} ${e.leagueLabel}` : e.leagueLabel) : leagueName;
           const state = type.state;
           const kickoffMs = new Date(e.date).getTime();
 
@@ -693,16 +772,16 @@ async function loadLiveScores() {
           const isPostponed = typeName.includes("POSTPONED");
           const isCancelled = typeName.includes("CANCEL");
           if (isPostponed || isCancelled) {
-            postponedEvents.push({ event: e, leagueName, kickoffMs, label: isPostponed ? "Postponed" : "Cancelled" });
+            postponedEvents.push({ event: e, leagueName: evLeague, kickoffMs, label: isPostponed ? "Postponed" : "Cancelled" });
             return;
           }
 
           if (state === "in") {
-            liveEvents.push({ event: e, leagueName, slug });
+            liveEvents.push({ event: e, leagueName: evLeague, slug });
           } else if (state === "pre") {
-            upcomingEvents.push({ event: e, leagueName, slug, kickoffMs });
+            upcomingEvents.push({ event: e, leagueName: evLeague, slug, kickoffMs });
           } else if (state === "post") {
-            finishedEvents.push({ event: e, leagueName, slug, kickoffMs });
+            finishedEvents.push({ event: e, leagueName: evLeague, slug, kickoffMs });
           }
         });
       }
@@ -721,7 +800,7 @@ async function loadLiveScores() {
     renderMyTeams(liveEvents, upcomingEvents, finishedEvents, now);
 
     if (liveEvents.length === 0 && upcomingEvents.length === 0 && finishedEvents.length === 0 && postponedEvents.length === 0) {
-      wrap.innerHTML = `<div class="empty">No ${currentSport === "football" ? "matches" : "games"} found for this date in the leagues we track.</div>`;
+      wrap.innerHTML = `<div class="empty">No ${({ football: "matches", tennis: "matches", mma: "fights" })[currentSport] || "games"} found for this date in the leagues we track.</div>`;
       return;
     }
 
@@ -733,7 +812,7 @@ async function loadLiveScores() {
             <button class="star-btn ${favs[g.leagueName] ? "active" : ""}" onclick="toggleFavLeague('${g.leagueName.replace(/'/g, "\\'")}', event)" title="Follow this league">${favs[g.leagueName] ? "★" : "☆"}</button>
             ${g.leagueName}
           </span>
-          <a href="standings.html?slug=${encodeURIComponent(g.slug)}&league=${encodeURIComponent(g.leagueName)}&sport=${SPORTS[currentSport].sportPath}" class="standings-link">Table →</a>
+          ${SPORTS[currentSport].standings === false ? "" : `<a href="standings.html?slug=${encodeURIComponent(g.slug)}&league=${encodeURIComponent(g.leagueName)}&sport=${SPORTS[currentSport].sportPath}" class="standings-link">Table →</a>`}
         </div>
         ${g.items.map(renderItem).join("")}
       `).join("");

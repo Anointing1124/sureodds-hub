@@ -75,7 +75,7 @@
   .timeline-item .tside{color:var(--text-dim); font-size:0.72rem; flex:0 0 auto;}
 
   .stat-row{display:flex; align-items:center; gap:8px; font-size:0.78rem; color:var(--text-dim); margin-bottom:6px;}
-  .stat-row .val{width:28px; text-align:center; flex:0 0 auto; color:var(--text);}
+  .stat-row .val{width:42px; text-align:center; flex:0 0 auto; color:var(--text);}
   .stat-row .bar-wrap{flex:1; height:6px; background:var(--bg-elev); border-radius:3px; overflow:hidden; display:flex;}
   .stat-row .bar-a{background:var(--gold); height:100%;}
   .stat-row .bar-b{background:var(--green); height:100%;}
@@ -110,6 +110,36 @@
 
   footer{border-top:1px solid var(--line); padding:22px 0 40px; margin-top:10px;}
   footer p{color:var(--text-dim); font-size:0.75rem; line-height:1.6; margin:0;}
+
+  .stat-group-title{color:var(--gold); font-family:'Oswald',sans-serif; font-size:0.8rem; letter-spacing:0.3px; margin:14px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--line);}
+  .stat-group-title:first-of-type{margin-top:2px;}
+  .bar-wrap.empty .bar-a, .bar-wrap.empty .bar-b{background:var(--line);}
+
+  .h2h-strip{display:flex; justify-content:space-between; gap:8px; margin:2px 0 12px; font-size:0.78rem; color:var(--text-dim);}
+  .h2h-strip b{color:var(--gold); font-family:'Oswald',sans-serif; font-size:1.1rem; margin-right:4px;}
+  .h2h-row{padding:8px 0; border-bottom:1px solid var(--line);}
+  .h2h-row:last-child{border-bottom:none;}
+  .h2h-meta{color:var(--text-dim); font-size:0.7rem; margin-bottom:3px;}
+  .h2h-line{display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; font-size:0.85rem;}
+  .h2h-s{font-family:'Oswald',sans-serif; color:var(--gold); font-size:1rem;}
+  .h2h-r{text-align:right;}
+  .h2h-next{margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); color:var(--text-dim); font-size:0.78rem;}
+
+  .form-team{margin-bottom:14px;}
+  .form-team:last-child{margin-bottom:0;}
+  .form-head{display:flex; align-items:center; gap:6px; font-weight:600; font-size:0.88rem; margin-bottom:6px;}
+  .form-head img{width:18px; height:18px; object-fit:contain;}
+  .form-line{display:flex; align-items:center; gap:8px; font-size:0.78rem; padding:3px 0; color:var(--text-dim);}
+  .form-chip{display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; font-size:0.68rem; font-weight:700; color:#fff; flex:0 0 auto;}
+  .form-chip.won{background:var(--green);} .form-chip.lost{background:var(--red);} .form-chip.draw{background:#8C8F86;}
+  .form-score{color:var(--text); font-weight:600; min-width:34px;}
+
+  .pitch{background:linear-gradient(180deg,#3E8B52,#4C9E60 50%,#3E8B52); border:2px solid rgba(255,255,255,0.35); border-radius:12px; padding:14px 6px 10px; display:flex; flex-direction:column; gap:16px; position:relative;}
+  .pitch::before{content:""; position:absolute; left:8%; right:8%; top:50%; border-top:1px solid rgba(255,255,255,0.3);}
+  .pitch-row{display:flex; justify-content:space-around; align-items:flex-start; position:relative;}
+  .p-chip{display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0; flex:1;}
+  .p-num{width:28px; height:28px; border-radius:50%; background:#fff; color:#111; font-weight:700; font-size:0.75rem; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 3px rgba(0,0,0,0.4);}
+  .p-name{font-size:0.62rem; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,0.6); text-align:center; max-width:62px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
 </style>
 </head>
 <body>
@@ -133,6 +163,7 @@
   <div id="stats-wrap"></div>
   <div id="lineups-wrap"></div>
   <div id="h2h-wrap"></div>
+  <div id="form-wrap"></div>
 
   <footer>
     <p>Live data via ESPN's public scoreboard and match-report feeds. Provided for reference — always confirm with your bookie before placing a bet.</p>
@@ -268,47 +299,87 @@ function findStat(stats, names) {
   return null;
 }
 
-const POSITION_GROUPS = [
-  { key: "FWD", label: "Forwards", match: /^(F|FW|ST)/i },
-  { key: "MID", label: "Midfielders", match: /^(M|MF)/i },
-  { key: "DEF", label: "Defenders", match: /^(D|DF)/i },
-  { key: "GK", label: "Goalkeeper", match: /^(G|GK)/i },
-];
-function groupKeyFor(posAbbr) {
-  const found = POSITION_GROUPS.find((g) => g.match.test(posAbbr || ""));
-  return found ? found.key : "MID";
+// ESPN position codes: G, RB, LB, CD, CD-L, CD-R, DM, CM, CM-L, CM-R, LM, RM,
+// AM, AM-L, AM-R, LW, RW, CF, CF-L, CF-R, F ... mapped to how far up the pitch they play.
+function lineRank(pos) {
+  const p = String(pos || "").toUpperCase();
+  if (/^G/.test(p)) return 0;
+  if (/^(RB|LB|CD|CB|SW|RWB|LWB)/.test(p)) return 1;
+  if (/^DM/.test(p)) return 2;
+  if (/^(CM|LM|RM|M)/.test(p)) return 3;
+  if (/^AM/.test(p)) return 4;
+  if (/^(RW|LW|CF|SS|W)/.test(p)) return 5;
+  if (/^(F|ST)/.test(p)) return 6;
+  return 3;
+}
+// left -> right as seen with the goalkeeper at the bottom of the pitch
+function sideRank(pos) {
+  const p = String(pos || "").toUpperCase();
+  if (/-L$/.test(p)) return 1;
+  if (/-R$/.test(p)) return 3;
+  if (/^L/.test(p)) return 0;
+  if (/^R/.test(p)) return 4;
+  return 2;
+}
+function lineupRows(formation, starters) {
+  const gk = starters.filter((p) => lineRank(p.pos) === 0);
+  const outfield = starters.filter((p) => lineRank(p.pos) !== 0)
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => lineRank(a.p.pos) - lineRank(b.p.pos) || a.i - b.i)
+    .map((x) => x.p);
+  const counts = String(formation || "").split("-").map(Number).filter((n) => n > 0);
+  const rows = [];
+  if (counts.length && counts.reduce((a, b) => a + b, 0) === outfield.length) {
+    let k = 0;
+    counts.forEach((n) => { rows.push(outfield.slice(k, k + n)); k += n; });
+  } else {
+    // no usable formation string: one row per kind of position instead
+    const byRank = {};
+    outfield.forEach((p) => { const r = lineRank(p.pos); (byRank[r] = byRank[r] || []).push(p); });
+    Object.keys(byRank).sort((a, b) => a - b).forEach((k) => rows.push(byRank[k]));
+  }
+  rows.forEach((r) => r.sort((a, b) => sideRank(a.pos) - sideRank(b.pos)));
+  return { gk, rows };
+}
+
+function playerChip(p) {
+  return `<div class="p-chip"><div class="p-num">${esc(p.jersey || "")}</div><div class="p-name">${esc(p.name)}</div></div>`;
 }
 
 function renderLineupTeam(teamName, teamLogo, formation, starters, bench) {
-  const groups = { FWD: [], MID: [], DEF: [], GK: [] };
-  starters.forEach((p) => groups[groupKeyFor(p.pos)].push(p));
-
-  const bands = POSITION_GROUPS.map((g) => {
-    if (groups[g.key].length === 0) return "";
-    return `
-      <div class="pitch-band">
-        <div class="pitch-band-label">${g.label}</div>
-        ${groups[g.key].map((p) => `
-          <div class="player-chip">
-            <div class="player-num">${esc(p.jersey || "")}</div>
-            <div class="player-name">${esc(p.name)}</div>
-          </div>`).join("")}
-      </div>`;
-  }).join("");
-
+  const { gk, rows } = lineupRows(formation, starters);
+  // drawn like ESPN: attackers at the top, goalkeeper at the bottom
+  const pitchRows = [...rows].reverse().map((r) => `<div class="pitch-row">${r.map(playerChip).join("")}</div>`).join("");
+  const gkRow = gk.length ? `<div class="pitch-row">${gk.map(playerChip).join("")}</div>` : "";
   return `
     <div class="lineup-team">
       <div class="lineup-team-head">
         <img src="${esc(teamLogo)}" alt="" onerror="this.style.display='none'">
         ${esc(teamName)} ${formation ? `<span class="lineup-formation">(${esc(formation)})</span>` : ""}
       </div>
-      ${bands}
+      <div class="pitch">${pitchRows}${gkRow}</div>
       ${bench.length ? `
         <div class="bench-list">
           <div class="bench-title">Substitutes</div>
           ${bench.map((p) => `<span class="bench-chip">#${esc(p.jersey || "")} ${esc(p.name)}</span>`).join("")}
         </div>` : ""}
     </div>`;
+}
+
+// ESPN's header competitors carry the team id on `team.id` (and usually `id` too).
+function competitorTeamId(c) { return String((c && ((c.team && c.team.id) || c.id)) || ""); }
+
+function statBarRow(at, bt, an, bn, label) {
+  const a = Number.isFinite(an) ? an : 0, b = Number.isFinite(bn) ? bn : 0;
+  const total = a + b;
+  const aPct = total > 0 ? (a / total) * 100 : 50;
+  return `
+    <div class="stat-row">
+      <span class="val">${esc(at)}</span>
+      <div class="bar-wrap${total === 0 ? " empty" : ""}"><div class="bar-a" style="width:${aPct}%"></div><div class="bar-b" style="width:${100 - aPct}%"></div></div>
+      <span class="val">${esc(bt)}</span>
+    </div>
+    <div class="stat-label">${esc(label)}</div>`;
 }
 
 async function loadMatchDetails() {
@@ -332,28 +403,60 @@ async function loadMatchDetails() {
   const summary = summaryInfo.data;
   const playsData = playsInfo.data;
 
-  // ---------- Stats (possession, shots, offsides, saves) ----------
-  const teams = summary && summary.boxscore && summary.boxscore.teams;
-  if (Array.isArray(teams) && teams.length >= 2) {
-    const h = teams[0].statistics, a = teams[1].statistics;
-    const hPoss = findStat(h, ["possessionPct"]), aPoss = findStat(a, ["possessionPct"]);
-    const hShots = findStat(h, ["totalShots"]), aShots = findStat(a, ["totalShots"]);
-    const hSOT = findStat(h, ["shotsOnTarget"]), aSOT = findStat(a, ["shotsOnTarget"]);
-    const hCorners = findStat(h, ["wonCorners"]), aCorners = findStat(a, ["wonCorners"]);
-    const hFouls = findStat(h, ["foulsCommitted"]), aFouls = findStat(a, ["foulsCommitted"]);
-    const hOff = findStat(h, ["offsides"]), aOff = findStat(a, ["offsides"]);
-    const hSaves = findStat(h, ["saves", "goalkeeperSaves", "goalKeeperSaves"]), aSaves = findStat(a, ["saves", "goalkeeperSaves", "goalKeeperSaves"]);
-    let statsHtml = "";
-    if (hPoss) statsHtml += statRow(hPoss + "%", aPoss + "%", "Possession");
-    if (hShots) statsHtml += statRow(hShots, aShots, "Shots");
-    if (hSOT) statsHtml += statRow(hSOT, aSOT, "Shots on Target");
-    if (hCorners) statsHtml += statRow(hCorners, aCorners, "Corners");
-    if (hFouls) statsHtml += statRow(hFouls, aFouls, "Fouls");
-    if (hOff) statsHtml += statRow(hOff, aOff, "Offsides");
-    if (hSaves) statsHtml += statRow(hSaves, aSaves, "Goalkeeper Saves");
-    statsWrap.innerHTML = statsHtml
-      ? `<div class="section-card"><h2>Match Stats</h2>${statsHtml}</div>`
-      : `<div class="section-card"><h2>Match Stats</h2><div class="empty-note">Stats aren't available for this match yet.</div></div>`;
+  // ---------- Stats: everything ESPN reports for this match ----------
+  // Names are ESPN's own boxscore keys (possessionPct, totalShots, accuratePasses,
+  // totalTackles, interceptions ...), matched case-insensitively.
+  const STAT_GROUPS = [
+    { title: "Match", stats: [["possessionPct", "Possession", true], ["wonCorners", "Corners"], ["foulsCommitted", "Fouls"], ["yellowCards", "Yellow Cards"], ["redCards", "Red Cards"], ["offsides", "Offsides"], ["saves", "Goalkeeper Saves"]] },
+    { title: "Attack", stats: [["totalShots", "Shots"], ["shotsOnTarget", "Shots on Target"], ["blockedShots", "Blocked Shots"], ["shotPct", "Shot Accuracy", true], ["penaltyKickShots", "Penalties Taken"], ["penaltyKickGoals", "Penalties Scored"]] },
+    { title: "Passing", stats: [["totalPasses", "Passes"], ["accuratePasses", "Accurate Passes"], ["passPct", "Pass Accuracy", true], ["totalCrosses", "Crosses"], ["accurateCrosses", "Accurate Crosses"], ["crossPct", "Cross Accuracy", true], ["totalLongBalls", "Long Balls"], ["accurateLongBalls", "Accurate Long Balls"], ["longballPct", "Long Ball Accuracy", true]] },
+    { title: "Defending", stats: [["totalTackles", "Tackles"], ["effectiveTackles", "Tackles Won"], ["tacklePct", "Tackle Success", true], ["interceptions", "Interceptions"], ["totalClearance", "Clearances"], ["effectiveClearance", "Effective Clearances"]] },
+  ];
+  const boxTeams = summary && summary.boxscore && summary.boxscore.teams;
+  let statsHtml = "";
+  if (Array.isArray(boxTeams) && boxTeams.length >= 2) {
+    // Don't assume ESPN lists the home side first — match boxscore teams to the header.
+    const hdrComp = summary.header && summary.header.competitions && summary.header.competitions[0];
+    const hdrCompetitors = (hdrComp && hdrComp.competitors) || [];
+    const hdrHomeId = competitorTeamId(hdrCompetitors.find((c) => c.homeAway === "home"));
+    const homeBox = boxTeams.find((t) => hdrHomeId && t.team && String(t.team.id) === hdrHomeId)
+      || boxTeams.find((t) => t.homeAway === "home") || boxTeams[0];
+    const awayBox = boxTeams.find((t) => t !== homeBox) || boxTeams[1];
+    const readStats = (box) => { const m = {}; ((box && box.statistics) || []).forEach((x) => { if (x && x.name) m[String(x.name).toLowerCase()] = x; }); return m; };
+    const hSt = readStats(homeBox), aSt = readStats(awayBox);
+    const numOf = (x) => { if (!x) return NaN; const v = parseFloat(x.value); return Number.isFinite(v) ? v : parseFloat(x.displayValue); };
+    const known = new Set();
+    const rowFor = (key, label, isPct) => {
+      const k = key.toLowerCase();
+      known.add(k);
+      const a = hSt[k], b = aSt[k];
+      if (!a || !b) return "";
+      const an = numOf(a), bn = numOf(b);
+      if (!Number.isFinite(an) || !Number.isFinite(bn)) return "";
+      if (/^penaltykick/.test(k) && an === 0 && bn === 0) return "";
+      let at = String(a.displayValue ?? an), bt = String(b.displayValue ?? bn), ba = an, bb = bn;
+      if (isPct) {
+        const isPoss = k === "possessionpct";
+        // some accuracy stats arrive as 0-1 fractions, others as percentages
+        const frac = !isPoss && an <= 1 && bn <= 1;
+        const fmt = (n, disp) => frac ? Math.round(n * 100) + "%" : (isPoss ? disp : String(Math.round(n * 10) / 10)) + "%";
+        at = fmt(an, at); bt = fmt(bn, bt);
+        if (frac) { ba = an * 100; bb = bn * 100; }
+      }
+      return statBarRow(at, bt, ba, bb, label);
+    };
+    const groupHtml = STAT_GROUPS.map((g) => {
+      const rows = g.stats.map(([k, l, p]) => rowFor(k, l, p)).join("");
+      return rows ? `<div class="stat-group-title">${g.title}</div>${rows}` : "";
+    }).join("");
+    const prettify = (n) => String(n).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+    const extras = Object.keys(hSt)
+      .filter((k) => !known.has(k) && aSt[k] && Number.isFinite(numOf(hSt[k])) && Number.isFinite(numOf(aSt[k])))
+      .map((k) => statBarRow(String(hSt[k].displayValue ?? numOf(hSt[k])), String(aSt[k].displayValue ?? numOf(aSt[k])), numOf(hSt[k]), numOf(aSt[k]), prettify(hSt[k].name))).join("");
+    statsHtml = groupHtml + (extras ? `<div class="stat-group-title">More</div>${extras}` : "");
+  }
+  if (statsHtml) {
+    statsWrap.innerHTML = `<div class="section-card"><h2>Match Stats</h2>${statsHtml}</div>`;
   } else {
     const note = summaryInfo.networkError
       ? "Couldn't load this section — connection issue. Try reopening the match."
@@ -406,8 +509,8 @@ async function loadMatchDetails() {
   // ---------- Scorer summary under each team name (e.g. "⚽ Kane 8', 54'") ----------
   const headerComp = summary && summary.header && summary.header.competitions && summary.header.competitions[0];
   const headerCompetitors = headerComp && headerComp.competitors;
-  const homeTeamId = headerCompetitors && String((headerCompetitors.find((c) => c.homeAway === "home") || {}).id || "");
-  const awayTeamId = headerCompetitors && String((headerCompetitors.find((c) => c.homeAway === "away") || {}).id || "");
+  const homeTeamId = headerCompetitors ? competitorTeamId(headerCompetitors.find((c) => c.homeAway === "home")) : "";
+  const awayTeamId = headerCompetitors ? competitorTeamId(headerCompetitors.find((c) => c.homeAway === "away")) : "";
 
   if (homeTeamId && awayTeamId) {
     const scorerNameFrom = (desc) => {
@@ -466,71 +569,73 @@ async function loadMatchDetails() {
     return "Lineups are usually published shortly before kickoff — check back closer to the match.";
   }
 
-  // ---------- Head-to-head ----------
-  // ESPN's seasonseries field (bundled in the summary we already fetched) is
-  // the fast path, but it's known to be sparse — often missing for matches
-  // that aren't currently live. When it's empty, fall back to pulling the
-  // home team's own schedule and filtering for past meetings against the
-  // away team. That works regardless of whether this match is upcoming,
-  // live, or already finished, since it doesn't depend on this match's own
-  // state at all.
+  // ---------- Head-to-head + recent form ----------
+  // ESPN now sends head-to-head in `seasonseries` (the last meetings between the two
+  // teams from ANY competition, available even before kickoff; fixtures not played yet
+  // are listed too) and each side's last results in `lastFiveGames`.
   const h2hWrap = document.getElementById("h2h-wrap");
+  const formWrap = document.getElementById("form-wrap");
+  const fmtDate = (d) => { const t = new Date(d); return isNaN(t) ? "" : t.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }); };
+  const teamName = (t) => (t && (t.shortDisplayName || t.displayName || t.name)) || "";
+  const isDone = (ev) => {
+    if (ev.statusType && typeof ev.statusType.completed === "boolean") return ev.statusType.completed;
+    if (ev.statusType && ev.statusType.state) return ev.statusType.state === "post";
+    if (ev.status) return ev.status === "post";
+    const t = new Date(ev.date); return !isNaN(t) && t < new Date();
+  };
+  const sides = (ev) => {
+    const comps = Array.isArray(ev.competitors) ? ev.competitors : [];
+    if (comps.length < 2) return null;
+    return { h: comps.find((c) => c.homeAway === "home") || comps[0], a: comps.find((c) => c.homeAway === "away") || comps[1] };
+  };
 
-  function renderH2H(rows) {
-    h2hWrap.innerHTML = rows.length
-      ? `<div class="section-card"><h2>Head-to-Head</h2>${rows.join("")}</div>`
-      : "";
-  }
+  const seriesList = summary && Array.isArray(summary.seasonseries) ? summary.seasonseries : [];
+  const h2hSeries = seriesList.find((x) => x && x.type === "head-to-head") || seriesList[0];
+  const seriesEvents = (h2hSeries && Array.isArray(h2hSeries.events) ? h2hSeries.events : []).filter((ev) => String(ev.id) !== String(EVENT_ID));
 
-  function rowsFromEvents(events) {
-    return events.map((ev) => {
-      const comp = ev.competitions && ev.competitions[0];
-      if (!comp) return null;
-      const h = comp.competitors.find((c) => c.homeAway === "home");
-      const a = comp.competitors.find((c) => c.homeAway === "away");
-      if (!h || !a || h.score == null || a.score == null) return null;
-      const date = ev.date ? new Date(ev.date).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
-      return `
-        <div class="timeline-item">
-          <span class="tmin" style="width:90px;">${esc(date)}</span>
-          <span>${esc(h.team && (h.team.shortDisplayName || h.team.displayName))} ${esc(h.score)} - ${esc(a.score)} ${esc(a.team && (a.team.shortDisplayName || a.team.displayName))}</span>
-        </div>`;
-    }).filter(Boolean);
-  }
+  const meetings = seriesEvents.filter(isDone).map((ev) => {
+    const sd = sides(ev); if (!sd) return null;
+    const hs = parseFloat(sd.h.score), as2 = parseFloat(sd.a.score);
+    if (!Number.isFinite(hs) || !Number.isFinite(as2)) return null;
+    return { date: ev.date, comp: [ev.competitionName, ev.roundName].filter(Boolean).join(" · "), h: sd.h, a: sd.a, hs, as: as2 };
+  }).filter(Boolean).sort((x, y) => new Date(y.date) - new Date(x.date));
 
-  const series = summary && Array.isArray(summary.seasonseries) ? summary.seasonseries : null;
-  const seasonSeriesEvents = series && series[0] && Array.isArray(series[0].events) ? series[0].events : null;
+  const nextMeeting = seriesEvents.filter((ev) => !isDone(ev)).map((ev) => ({ ev, sd: sides(ev) })).find((x) => x.sd);
 
-  if (seasonSeriesEvents && seasonSeriesEvents.length > 0) {
-    renderH2H(rowsFromEvents(seasonSeriesEvents).slice(0, 5));
-  } else if (homeTeamId && awayTeamId) {
-    try {
-      const res = await fetchWithTimeout(`https://site.api.espn.com/apis/site/v2/sports/soccer/${SLUG}/teams/${homeTeamId}/schedule`, 8000);
-      if (res.ok) {
-        const schedData = await res.json();
-        const allEvents = schedData.events || [];
-        const pastMeetings = allEvents.filter((ev) => {
-          if (String(ev.id) === String(EVENT_ID)) return false;
-          const comp = ev.competitions && ev.competitions[0];
-          if (!comp || !comp.status || comp.status.type.state !== "post") return false;
-          const ids = comp.competitors.map((c) => String(c.team && c.team.id));
-          return ids.includes(awayTeamId);
-        }).sort((a, b) => new Date(b.date) - new Date(a.date));
-        renderH2H(rowsFromEvents(pastMeetings).slice(0, 5));
-      } else {
-        renderH2H([]);
-      }
-    } catch (e) {
-      renderH2H([]);
-    }
+  if (meetings.length) {
+    let homeWins = 0, awayWins = 0, draws = 0;
+    meetings.forEach((m) => {
+      if (m.hs === m.as) { draws++; return; }
+      const winnerId = competitorTeamId(m.hs > m.as ? m.h : m.a);
+      if (winnerId === homeTeamId) homeWins++; else if (winnerId === awayTeamId) awayWins++;
+    });
+    const strip = (homeTeamId && awayTeamId)
+      ? `<div class="h2h-strip"><span><b>${homeWins}</b>${esc(HOME_NAME)}</span><span><b>${draws}</b>Draws</span><span><b>${awayWins}</b>${esc(AWAY_NAME)}</span></div>` : "";
+    const next = nextMeeting
+      ? `<div class="h2h-next">Next meeting: ${esc(teamName(nextMeeting.sd.h.team))} vs ${esc(teamName(nextMeeting.sd.a.team))}${nextMeeting.ev.competitionName ? " · " + esc(nextMeeting.ev.competitionName) : ""} · ${nextMeeting.ev.timeValid === false ? "date to be confirmed" : esc(fmtDate(nextMeeting.ev.date))}</div>` : "";
+    h2hWrap.innerHTML = `<div class="section-card"><h2>Head-to-Head</h2>${strip}${meetings.slice(0, 10).map((m) => `
+      <div class="h2h-row">
+        <div class="h2h-meta">${esc(fmtDate(m.date))}${m.comp ? " · " + esc(m.comp) : ""}</div>
+        <div class="h2h-line"><span>${esc(teamName(m.h.team))}</span><b class="h2h-s">${m.hs} - ${m.as}</b><span class="h2h-r">${esc(teamName(m.a.team))}</span></div>
+      </div>`).join("")}${next}</div>`;
   } else if (summaryInfo.networkError || !summaryInfo.ok) {
-    // Only speak up here if something actually broke — if the summary loaded
-    // fine but this match just doesn't have the expected team-ID shape, stay
-    // quiet rather than clutter the page over a feature that's genuinely N/A.
     h2hWrap.innerHTML = `<div class="section-card"><h2>Head-to-Head</h2><div class="empty-note">Couldn't load this section — connection issue. Try reopening the match.</div></div>`;
   } else {
-    renderH2H([]);
+    h2hWrap.innerHTML = ""; // these two teams have no meetings on record — nothing to show
   }
+
+  const lastFive = (summary && Array.isArray(summary.lastFiveGames) ? summary.lastFiveGames : [])
+    .filter((e) => e && Array.isArray(e.events) && e.events.length)
+    .sort((x, y) => (competitorTeamId(y) === homeTeamId ? 1 : 0) - (competitorTeamId(x) === homeTeamId ? 1 : 0));
+  formWrap.innerHTML = lastFive.length ? `<div class="section-card"><h2>Recent Form</h2>${lastFive.map((entry) => `
+    <div class="form-team">
+      <div class="form-head">${entry.team && entry.team.logo ? `<img src="${esc(entry.team.logo)}" alt="" onerror="this.style.display='none'">` : ""}${esc(teamName(entry.team))}</div>
+      ${entry.events.slice(0, 5).map((g) => {
+        const r = String(g.gameResult || "").toUpperCase();
+        const cls = r === "W" ? "won" : r === "L" ? "lost" : "draw";
+        return `<div class="form-line"><span class="form-chip ${cls}">${esc(r || "-")}</span><span class="form-score">${esc(g.score || "")}</span><span>vs ${esc(g.opponent && (g.opponent.displayName || g.opponent.name) || "")}</span>${g.gameDate ? `<span style="margin-left:auto;">${esc(fmtDate(g.gameDate))}</span>` : ""}</div>`;
+      }).join("")}
+    </div>`).join("")}</div>` : "";
 }
 </script>
 </body>

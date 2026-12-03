@@ -178,13 +178,20 @@ async function loadStandings() {
       const rows = entries.map((e, i) => {
         const team = e.team || {};
         const stats = e.stats || [];
+        const rankRaw = findStat(stats, ["rank"]);
+        const rankNum = parseFloat(rankRaw);
         return {
           name: team.shortDisplayName || team.displayName || team.name || "Team",
           logo: team.logo || (team.logos && team.logos[0] && team.logos[0].href) || "",
-          rank: findStat(stats, ["rank"]) ?? (i + 1),
+          rank: rankRaw ?? (i + 1),
+          rankNum: Number.isFinite(rankNum) ? rankNum : null,
           values: COLUMNS.map((c) => findStat(stats, c.names)),
         };
       });
+      // ESPN lists teams in an arbitrary order but gives each one its true rank
+      // (tiebreakers included), so order the table by that rank. If any team is
+      // missing a rank, leave ESPN's order alone rather than half-sort it.
+      if (rows.every((r) => r.rankNum !== null)) rows.sort((a, b) => a.rankNum - b.rankNum);
       const shown = COLUMNS.map((c, idx) => idx).filter((idx) => rows.some((r) => r.values[idx] != null));
       return `
         <div class="table-wrap">

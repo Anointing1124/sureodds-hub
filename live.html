@@ -7,7 +7,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Live Games — Anointed ODDS</title>
-<meta name="description" content="Live scores, results and fixtures for football, basketball, tennis, UFC, NFL, baseball and hockey.">
+<meta name="description" content="Live scores for every football league, cup and international match, plus basketball, tennis, UFC, NFL, baseball and hockey.">
 <meta name="theme-color" content="#0E1B15">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -194,6 +194,8 @@
   .m-winner{font-weight:700 !important; color:var(--text);}
   .m-sub{grid-column:2 / -1; text-align:center; font-size:0.68rem; color:var(--text-dim); margin-top:-3px;}
   .mrow.has-sub .m-status{grid-row:1 / span 2;}
+
+  .coverage-note{color:var(--text-dim); font-size:0.72rem; margin:10px 0 2px; text-align:center;}
 </style>
 </head>
 <body>
@@ -215,7 +217,7 @@
 <div class="wrap">
   <section class="hero">
     <h1>Live Games</h1>
-    <p>Live scores, results and fixtures across football, basketball, tennis, UFC, NFL, baseball and hockey. Browse any day, past or upcoming.</p>
+    <p>Every football league, cup and international match, plus basketball, tennis, UFC, NFL, baseball and hockey. Browse any day, past or upcoming.</p>
     <div class="last-updated" id="last-updated"></div>
   </section>
 
@@ -246,7 +248,7 @@
   </div>
 
   <footer>
-    <p>Live data via ESPN's public scoreboard feed. Scores are provided for reference — always confirm with your bookie before placing a bet.</p>
+    <p>Scores are provided for reference — always confirm with your bookie before placing a bet.</p>
   </footer>
 </div>
 
@@ -319,7 +321,7 @@ function manualRefresh() {
   const btn = document.getElementById("refresh-now-btn");
   btn.classList.add("spinning");
   setTimeout(() => btn.classList.remove("spinning"), 600);
-  loadLiveScores();
+  loadLiveScores(true);
   // Reset the auto-refresh clock so it doesn't fire again seconds later
   if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
   if (isToday(currentDate)) refreshTimer = setInterval(loadLiveScores, 45000);
@@ -395,7 +397,7 @@ const FOOTBALL_LEAGUES = [
 ];
 
 const SPORTS = {
-  football:   { label: "⚽ Football",   sportPath: "soccer",     leagues: FOOTBALL_LEAGUES,  flagMap: LEAGUE_FLAG_MAP,            ownDetailPage: true,  usDates: false },
+  football:   { label: "⚽ Football",   sportPath: "soccer",     leagues: FOOTBALL_LEAGUES,  flagMap: LEAGUE_FLAG_MAP,            ownDetailPage: true,  usDates: false, allFeed: true },
   basketball: { label: "🏀 Basketball", sportPath: "basketball", leagues: ["nba", "wnba"],    flagMap: { nba: "🏀", wnba: "🏀" },  ownDetailPage: false, usDates: true },
   tennis:     { label: "🎾 Tennis",     sportPath: "tennis",     leagues: ["atp", "wta"],     flagMap: { atp: "🎾", wta: "🎾" },   ownDetailPage: false, usDates: true, kind: "tennis", standings: false },
   mma:        { label: "🥊 UFC",        sportPath: "mma",        leagues: ["ufc"],            flagMap: { ufc: "🥊" },              ownDetailPage: false, usDates: true, kind: "mma",    standings: false },
@@ -474,6 +476,164 @@ function normalizeEvents(kind, data) {
   if (kind === "tennis") return events.flatMap(tennisMatches);
   if (kind === "mma") return events.flatMap(mmaBouts);
   return events;
+}
+
+// ================= Every football competition =================
+// ESPN's "soccer/all" scoreboard returns the matches of EVERY competition for a date in one
+// request. Its top-level league list is empty and events carry no league field, but each event
+// has a `uid` like "s:600~l:740~e:..." (l:740 = the competition's numeric id) and a
+// season.slug that names the competition ("2025-26-english-premier-league").
+const FOOTBALL_ALL_LIMIT = 500;
+const footballCache = {};      // date -> { t, data }
+let footballBusy = true;       // true while something is live or about to kick off
+let footballTruncated = false;
+
+function fetchTimeout(url, ms) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  return fetch(url, { cache: "no-store", signal: c.signal }).finally(() => clearTimeout(t));
+}
+function footballTTL() { return footballBusy ? 40000 : 150000; }
+async function fetchFootballDay(dateStr, force) {
+  const hit = footballCache[dateStr];
+  if (!force && hit && Date.now() - hit.t < footballTTL()) return hit.data;
+  const base = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=" + dateStr;
+  let res = await fetchTimeout(base + "&limit=" + FOOTBALL_ALL_LIMIT, 20000);
+  if (!res.ok) res = await fetchTimeout(base, 20000);     // retry with ESPN's default if it rejects `limit`
+  if (!res.ok) throw new Error("football feed " + res.status);
+  const data = await res.json();
+  footballCache[dateStr] = { t: Date.now(), data };
+  return data;
+}
+// A match belongs on the selected day by the viewer's own clock. A match that kicked off
+// before midnight but is still being played stays on Today.
+function keepForSelectedDay(e) {
+  if (new Date(e.date).toDateString() === currentDate.toDateString()) return true;
+  const st = e.competitions && e.competitions[0] && e.competitions[0].status && e.competitions[0].status.type;
+  return isToday(currentDate) && !!st && st.state === "in";
+}
+async function getFootballEverything(prevStr, todayStr, force) {
+  const [a, b] = await Promise.all([
+    fetchFootballDay(prevStr, force).catch(() => null),
+    fetchFootballDay(todayStr, force).catch(() => null),
+  ]);
+  if (!a && !b) throw new Error("football feed unavailable");
+  const seen = new Set(); const events = []; let truncated = false;
+  [a, b].forEach((d) => {
+    const list = (d && d.events) || [];
+    if (list.length >= FOOTBALL_ALL_LIMIT) truncated = true;
+    list.forEach((e) => {
+      if (seen.has(e.id)) return;
+      seen.add(e.id);
+      if (keepForSelectedDay(e)) events.push(footballLabel(e));
+    });
+  });
+  footballTruncated = truncated;
+  return events;
+}
+
+// ---- naming ----
+const ACRONYMS = new Set(["caf", "uefa", "fifa", "afc", "conmebol", "concacaf", "ofc", "fa", "dfb", "dfl", "usl", "mls", "nwsl", "uae", "usa", "cosafa", "cecafa", "waff", "aff", "u17", "u19", "u20", "u21", "u23"]);
+function competitionFromSeasonSlug(slug) {
+  const m = /^\d{4}(?:-\d{2,4})?-(.+)$/.exec(String(slug || ""));
+  if (!m) return null;     // type-level slugs ("regular-season", "torneo-apertura") don't name the competition
+  return m[1].split("-").map((w) => ACRONYMS.has(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+}
+const SLUG_PREFIX_FLAGS = { eng: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", sco: "🏴󠁧󠁢󠁳󠁣󠁴󠁿", wal: "🏴󠁧󠁢󠁷󠁬󠁳󠁿", esp: "🇪🇸", ita: "🇮🇹", ger: "🇩🇪", fra: "🇫🇷", ned: "🇳🇱", por: "🇵🇹", tur: "🇹🇷", usa: "🇺🇸", mex: "🇲🇽", arg: "🇦🇷", bra: "🇧🇷", chi: "🇨🇱", col: "🇨🇴", par: "🇵🇾", per: "🇵🇪", uru: "🇺🇾", bol: "🇧🇴", ecu: "🇪🇨", ven: "🇻🇪", aut: "🇦🇹" };
+// decoration only — matched against the competition's name when there is no better hint
+const NAME_FLAGS = [
+  [/nigeria/i, "🇳🇬"], [/egypt/i, "🇪🇬"], [/south africa/i, "🇿🇦"], [/moroc/i, "🇲🇦"], [/tunisia/i, "🇹🇳"], [/algeria/i, "🇩🇿"], [/ghana/i, "🇬🇭"], [/kenya/i, "🇰🇪"],
+  [/cameroon/i, "🇨🇲"], [/senegal/i, "🇸🇳"], [/ivor|cote d/i, "🇨🇮"], [/zambia/i, "🇿🇲"], [/zimbabwe/i, "🇿🇼"], [/uganda/i, "🇺🇬"], [/tanzania/i, "🇹🇿"], [/ethiopia/i, "🇪🇹"],
+  [/angola/i, "🇦🇴"], [/congo/i, "🇨🇩"], [/libya/i, "🇱🇾"], [/rwanda/i, "🇷🇼"], [/botswana/i, "🇧🇼"], [/namibia/i, "🇳🇦"], [/malawi/i, "🇲🇼"], [/mozambique/i, "🇲🇿"],
+  [/caf\b|african|africa/i, "🌍"],
+  [/saudi/i, "🇸🇦"], [/qatar/i, "🇶🇦"], [/emirates|uae/i, "🇦🇪"], [/japan/i, "🇯🇵"], [/korea/i, "🇰🇷"], [/chin(a|ese)/i, "🇨🇳"], [/india/i, "🇮🇳"], [/australia/i, "🇦🇺"],
+  [/belgi/i, "🇧🇪"], [/swiss|switzerland/i, "🇨🇭"], [/greek|greece/i, "🇬🇷"], [/russia/i, "🇷🇺"], [/ukrain/i, "🇺🇦"], [/danish|denmark/i, "🇩🇰"], [/norweg|norway/i, "🇳🇴"],
+  [/swed/i, "🇸🇪"], [/finn|finland/i, "🇫🇮"], [/polish|poland/i, "🇵🇱"], [/czech/i, "🇨🇿"], [/croati/i, "🇭🇷"], [/serbia/i, "🇷🇸"], [/romania/i, "🇷🇴"], [/hungar/i, "🇭🇺"],
+  [/israel/i, "🇮🇱"], [/irish|ireland/i, "🇮🇪"], [/scottish|scotland/i, "🏴󠁧󠁢󠁳󠁣󠁴󠁿"], [/welsh|wales/i, "🏴󠁧󠁢󠁷󠁬󠁳󠁿"], [/english|england/i, "🏴󠁧󠁢󠁥󠁮󠁧󠁿"],
+  [/german/i, "🇩🇪"], [/spanish|spain/i, "🇪🇸"], [/italian|italy/i, "🇮🇹"], [/french|france/i, "🇫🇷"], [/dutch|netherlands/i, "🇳🇱"], [/portug/i, "🇵🇹"], [/turk/i, "🇹🇷"],
+  [/mexic/i, "🇲🇽"], [/argentin/i, "🇦🇷"], [/brazil/i, "🇧🇷"], [/chile/i, "🇨🇱"], [/colombia/i, "🇨🇴"], [/paraguay/i, "🇵🇾"], [/peru/i, "🇵🇪"], [/uruguay/i, "🇺🇾"],
+  [/boliv/i, "🇧🇴"], [/ecuador/i, "🇪🇨"], [/venezuela/i, "🇻🇪"],
+  [/uefa|europa|champions league|conference league/i, "🏆"], [/conmebol|libertadores|sudamericana/i, "🏆"], [/concacaf|gold cup/i, "🏆"],
+  [/afc|asian/i, "🌏"], [/world cup|fifa|friendl|international|nations/i, "🌍"],
+];
+function flagForCompetition(slug, name) {
+  if (slug && LEAGUE_FLAG_MAP[slug]) return LEAGUE_FLAG_MAP[slug];
+  if (slug) { const p = SLUG_PREFIX_FLAGS[String(slug).split(".")[0]]; if (p) return p; }
+  const hit = NAME_FLAGS.find(([re]) => re.test(name || ""));
+  return hit ? hit[1] : "⚽";
+}
+function leagueRank(slug) { const i = slug ? FOOTBALL_LEAGUES.indexOf(slug) : -1; return i >= 0 ? i : 1000; }
+function footballLabel(e) {
+  const id = (/~l:(\d+)/.exec(e.uid || "") || [])[1];
+  const known = id && leagueDir[id];
+  const name = known ? known[1] : competitionFromSeasonSlug(e.season && e.season.slug) || "Other competitions";
+  e.leagueLabel = name;
+  e.leagueSlug = known ? known[0] : null;
+  e.leagueFlag = flagForCompetition(e.leagueSlug, name);
+  return e;
+}
+
+// ---- directory: numeric competition id -> [slug, name], built from ESPN's own league list ----
+const LEAGUE_DIR_KEY = "sureodds_league_dir_v1";
+let leagueDir = {};
+const leagueDirSlugs = {};
+let leagueDirDead = {};        // slugs ESPN says don't exist (404) — never asked again
+let leagueDirComplete = false; // every listed competition has been checked
+let leagueDirStarted = false;
+try {
+  const raw = JSON.parse(localStorage.getItem(LEAGUE_DIR_KEY) || "null");
+  if (raw && raw.d && Date.now() - raw.t < 30 * 24 * 3600 * 1000) {
+    leagueDir = raw.d;
+    leagueDirDead = raw.x || {};
+    leagueDirComplete = !!raw.c;
+    Object.values(leagueDir).forEach((v) => { leagueDirSlugs[v[0]] = true; });
+  }
+} catch (e) {}
+function saveLeagueDir() { try { localStorage.setItem(LEAGUE_DIR_KEY, JSON.stringify({ t: Date.now(), d: leagueDir, x: leagueDirDead, c: leagueDirComplete })); } catch (e) {} }
+async function ensureLeagueDir() {
+  if (leagueDirStarted) return;
+  leagueDirStarted = true;
+  if (leagueDirComplete) return;                      // already built and still fresh: zero requests
+  try {
+    const failedAt = Number(localStorage.getItem(LEAGUE_DIR_KEY + "_fail") || 0);
+    if (failedAt && Date.now() - failedAt < 24 * 3600 * 1000) return;   // it failed recently — don't hammer
+  } catch (e) {}
+  const base = "https://sports.core.api.espn.com/v2/sports/soccer/leagues";
+  const slugs = FOOTBALL_LEAGUES.slice();           // my curated leagues first, so they get match pages fast
+  try {
+    const r = await fetchTimeout(base + "?limit=1000", 15000);
+    if (r.ok) {
+      const j = await r.json();
+      (j.items || []).forEach((it) => {
+        const m = /\/leagues\/([^/?#]+)/.exec((it && it.$ref) || "");
+        if (m && !slugs.includes(m[1])) slugs.push(m[1]);
+      });
+    }
+  } catch (e) {}
+  const todo = slugs.filter((x) => !leagueDirSlugs[x] && !leagueDirDead[x]);
+  if (!todo.length) { leagueDirComplete = Object.keys(leagueDir).length > 0; saveLeagueDir(); return; }
+  let curatedLeft = todo.filter((x) => FOOTBALL_LEAGUES.includes(x)).length;
+  let resolved = 0;
+  const refresh = () => { saveLeagueDir(); if (currentSport === "football") loadLiveScores(); };
+  const worker = async () => {
+    while (todo.length) {
+      const slug = todo.shift();
+      try {
+        const r = await fetchTimeout(base + "/" + encodeURIComponent(slug) + "?lang=en&region=us", 12000);
+        if (r.ok) {
+          const j = await r.json();
+          const id = String(j.id || "") || ((/~l:(\d+)/.exec(j.uid || "") || [])[1] || "");
+          const name = j.name || j.displayName;
+          if (id && name) { leagueDir[id] = [slug, name]; leagueDirSlugs[slug] = true; resolved++; }
+        } else if (r.status === 404) { leagueDirDead[slug] = 1; }
+      } catch (e) {}
+      if (FOOTBALL_LEAGUES.includes(slug) && --curatedLeft === 0) refresh();
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  if (resolved === 0 && Object.keys(leagueDir).length === 0) { try { localStorage.setItem(LEAGUE_DIR_KEY + "_fail", String(Date.now())); } catch (e) {} return; }
+  leagueDirComplete = true;
+  refresh();
 }
 
 let currentSport = "football";
@@ -598,7 +758,7 @@ function matchCard(event, slug, isLive, leagueName) {
     : `<span class="m-final">${esc(finalText)}${isPens ? ` <span class="pens-tag">(Pens)</span>` : ""}</span>`;
 
   let href, newTab = false;
-  if (SPORTS[currentSport].ownDetailPage) {
+  if (SPORTS[currentSport].ownDetailPage && slug && slug !== "all") {
     const params = new URLSearchParams({
       event: event.id, slug, league: leagueName || "",
       home: home.team.shortDisplayName || home.team.displayName,
@@ -636,7 +796,7 @@ function soonCard(event, kickoffMs, now, slug, leagueName) {
   const kickoffTime = new Date(kickoffMs).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 
   let href, newTab = false;
-  if (SPORTS[currentSport].ownDetailPage) {
+  if (SPORTS[currentSport].ownDetailPage && slug && slug !== "all") {
     const linkParams = new URLSearchParams({
       event: event.id, slug, league: leagueName || "",
       home: home.team.shortDisplayName || home.team.displayName,
@@ -705,11 +865,18 @@ function groupByLeague(events) {
     groups[index[item.leagueName]].items.push(item);
   });
   const favs = getFavLeagues();
-  groups.sort((a, b) => (favs[b.leagueName] ? 1 : 0) - (favs[a.leagueName] ? 1 : 0));
+  if (currentSport === "football") {
+    const plain = (n) => String(n).replace(/^[^A-Za-z0-9]+\s*/, "").toLowerCase();
+    const rankOf = (g) => g.items.reduce((m, it) => Math.min(m, leagueRank(it.slug)), 1000) + (/^other competitions$/.test(plain(g.leagueName)) ? 1 : 0);
+    groups.sort((a, b) => (favs[b.leagueName] ? 1 : 0) - (favs[a.leagueName] ? 1 : 0)
+      || rankOf(a) - rankOf(b) || plain(a.leagueName).localeCompare(plain(b.leagueName)));
+  } else {
+    groups.sort((a, b) => (favs[b.leagueName] ? 1 : 0) - (favs[a.leagueName] ? 1 : 0));
+  }
   return groups;
 }
 
-async function loadLiveScores() {
+async function loadLiveScores(force) {
   const wrap = document.getElementById("live-wrap");
   try {
     // Note: ESPN dates param uses UTC-based YYYYMMDD; using local date components
@@ -724,7 +891,16 @@ async function loadLiveScores() {
     const getScoreboard = (slug, dateStr) =>
       fetch(`https://site.api.espn.com/apis/site/v2/sports/${cfg.sportPath}/${slug}/scoreboard?dates=${dateStr}`, { cache: "no-store" }).then((r) => r.json());
 
-    const results = await Promise.allSettled(
+    let results = null;
+    if (cfg.allFeed) {
+      try {
+        const events = await getFootballEverything(prevStr, todayStr, force);
+        results = [{ status: "fulfilled", value: { slug: "all", data: { leagues: [], events } } }];
+      } catch (err) {
+        results = null;        // ESPN's all-competitions feed failed — fall back to my own league list below
+      }
+    }
+    if (!results) results = await Promise.allSettled(
       cfg.leagues.map(async (slug) => {
         if (!cfg.usDates) return { slug, data: await getScoreboard(slug, todayStr) };
         // US leagues (and tennis/UFC, which run worldwide) file games under their own dates, so a game can be a
@@ -739,7 +915,7 @@ async function loadLiveScores() {
         [a, b].forEach((d) => normalizeEvents(cfg.kind, d).forEach((e) => {
           if (seen.has(e.id)) return;
           seen.add(e.id);
-          if (new Date(e.date).toDateString() === currentDate.toDateString()) events.push(e);
+          if (keepForSelectedDay(e)) events.push(e);
         }));
         return { slug, data: { leagues: (b && b.leagues) || (a && a.leagues) || [], events } };
       })
@@ -761,7 +937,9 @@ async function loadLiveScores() {
           const comp = e.competitions && e.competitions[0];
           if (!comp || !comp.status || !comp.status.type) return;
           const type = comp.status.type;
-          const evLeague = e.leagueLabel ? (flag ? `${flag} ${e.leagueLabel}` : e.leagueLabel) : leagueName;
+          const evFlag = e.leagueFlag !== undefined ? e.leagueFlag : flag;
+          const evLeague = e.leagueLabel ? (evFlag ? `${evFlag} ${e.leagueLabel}` : e.leagueLabel) : leagueName;
+          const evSlug = e.leagueSlug !== undefined ? e.leagueSlug : slug;
           const state = type.state;
           const kickoffMs = new Date(e.date).getTime();
 
@@ -777,11 +955,11 @@ async function loadLiveScores() {
           }
 
           if (state === "in") {
-            liveEvents.push({ event: e, leagueName: evLeague, slug });
+            liveEvents.push({ event: e, leagueName: evLeague, slug: evSlug });
           } else if (state === "pre") {
-            upcomingEvents.push({ event: e, leagueName: evLeague, slug, kickoffMs });
+            upcomingEvents.push({ event: e, leagueName: evLeague, slug: evSlug, kickoffMs });
           } else if (state === "post") {
-            finishedEvents.push({ event: e, leagueName: evLeague, slug, kickoffMs });
+            finishedEvents.push({ event: e, leagueName: evLeague, slug: evSlug, kickoffMs });
           }
         });
       }
@@ -793,6 +971,8 @@ async function loadLiveScores() {
     // itself follows league-list priority via groupByLeague.
     upcomingEvents.sort((a, b) => a.kickoffMs - b.kickoffMs);
     finishedEvents.sort((a, b) => b.kickoffMs - a.kickoffMs);
+    // while anything is live or about to start, the football feed is re-fetched often; otherwise it rests
+    footballBusy = liveEvents.length > 0 || upcomingEvents.some((x) => x.kickoffMs - now < 15 * 60000 && x.kickoffMs - now > -5 * 60000);
 
     document.getElementById("last-updated").innerHTML =
       `<span class="dot"></span> Updated ${new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`;
@@ -812,7 +992,7 @@ async function loadLiveScores() {
             <button class="star-btn ${favs[g.leagueName] ? "active" : ""}" onclick="toggleFavLeague('${g.leagueName.replace(/'/g, "\\'")}', event)" title="Follow this league">${favs[g.leagueName] ? "★" : "☆"}</button>
             ${g.leagueName}
           </span>
-          ${SPORTS[currentSport].standings === false ? "" : `<a href="standings.html?slug=${encodeURIComponent(g.slug)}&league=${encodeURIComponent(g.leagueName)}&sport=${SPORTS[currentSport].sportPath}" class="standings-link">Table →</a>`}
+          ${(SPORTS[currentSport].standings === false || !g.slug || g.slug === "all") ? "" : `<a href="standings.html?slug=${encodeURIComponent(g.slug)}&league=${encodeURIComponent(g.leagueName)}&sport=${SPORTS[currentSport].sportPath}" class="standings-link">Table →</a>`}
         </div>
         ${g.items.map(renderItem).join("")}
       `).join("");
@@ -851,9 +1031,13 @@ async function loadLiveScores() {
         }).join("")}
       </section>`;
 
-    wrap.innerHTML = liveHtml + upcomingHtml + finishedHtml + postponedHtml;
+    const everything = [...liveEvents, ...upcomingEvents, ...finishedEvents, ...postponedEvents];
+    const coverageHtml = cfg.allFeed
+      ? `<div class="coverage-note">⚽ ${everything.length} matches across ${new Set(everything.map((x) => x.leagueName)).size} competitions worldwide${footballTruncated ? " — showing the first " + FOOTBALL_ALL_LIMIT + " per day (daily limit)" : ""}</div>` : "";
+    wrap.innerHTML = coverageHtml + liveHtml + upcomingHtml + finishedHtml + postponedHtml;
     applySearch();
     applyStatusFilter();
+    if (cfg.allFeed) ensureLeagueDir();
   } catch (e) {
     wrap.innerHTML = `<div class="empty">Couldn't load live games right now. Check back shortly.</div>`;
   }

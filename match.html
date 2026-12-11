@@ -74,12 +74,6 @@
   .timeline-item .tmin{color:var(--gold); font-weight:700; width:38px; flex:0 0 auto;}
   .timeline-item .tside{color:var(--text-dim); font-size:0.72rem; flex:0 0 auto;}
 
-  .stat-row{display:flex; align-items:center; gap:8px; font-size:0.78rem; color:var(--text-dim); margin-bottom:6px;}
-  .stat-row .val{width:42px; text-align:center; flex:0 0 auto; color:var(--text);}
-  .stat-row .bar-wrap{flex:1; height:6px; background:var(--bg-elev); border-radius:3px; overflow:hidden; display:flex;}
-  .stat-row .bar-a{background:var(--gold); height:100%;}
-  .stat-row .bar-b{background:var(--green); height:100%;}
-  .stat-label{text-align:center; font-size:0.66rem; color:var(--text-dim); margin:-2px 0 9px;}
 
   .lineup-team{margin-bottom:18px;}
   .lineup-team:last-child{margin-bottom:0;}
@@ -111,35 +105,79 @@
   footer{border-top:1px solid var(--line); padding:22px 0 40px; margin-top:10px;}
   footer p{color:var(--text-dim); font-size:0.75rem; line-height:1.6; margin:0;}
 
-  .stat-group-title{color:var(--gold); font-family:'Oswald',sans-serif; font-size:0.8rem; letter-spacing:0.3px; margin:14px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--line);}
-  .stat-group-title:first-of-type{margin-top:2px;}
-  .bar-wrap.empty .bar-a, .bar-wrap.empty .bar-b{background:var(--line);}
 
-  .h2h-strip{display:flex; justify-content:space-between; gap:8px; margin:2px 0 12px; font-size:0.78rem; color:var(--text-dim);}
-  .h2h-strip b{color:var(--gold); font-family:'Oswald',sans-serif; font-size:1.1rem; margin-right:4px;}
-  .h2h-row{padding:8px 0; border-bottom:1px solid var(--line);}
-  .h2h-row:last-child{border-bottom:none;}
-  .h2h-meta{color:var(--text-dim); font-size:0.7rem; margin-bottom:3px;}
-  .h2h-line{display:grid; grid-template-columns:1fr auto 1fr; gap:8px; align-items:center; font-size:0.85rem;}
-  .h2h-s{font-family:'Oswald',sans-serif; color:var(--gold); font-size:1rem;}
-  .h2h-r{text-align:right;}
-  .h2h-next{margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); color:var(--text-dim); font-size:0.78rem;}
 
-  .form-team{margin-bottom:14px;}
-  .form-team:last-child{margin-bottom:0;}
-  .form-head{display:flex; align-items:center; gap:6px; font-weight:600; font-size:0.88rem; margin-bottom:6px;}
-  .form-head img{width:18px; height:18px; object-fit:contain;}
-  .form-line{display:flex; align-items:center; gap:8px; font-size:0.78rem; padding:3px 0; color:var(--text-dim);}
-  .form-chip{display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; font-size:0.68rem; font-weight:700; color:#fff; flex:0 0 auto;}
-  .form-chip.won{background:var(--green);} .form-chip.lost{background:var(--red);} .form-chip.draw{background:#8C8F86;}
-  .form-score{color:var(--text); font-weight:600; min-width:34px;}
 
   .pitch{background:linear-gradient(180deg,#3E8B52,#4C9E60 50%,#3E8B52); border:2px solid rgba(255,255,255,0.35); border-radius:12px; padding:14px 6px 10px; display:flex; flex-direction:column; gap:16px; position:relative;}
-  .pitch::before{content:""; position:absolute; left:8%; right:8%; top:50%; border-top:1px solid rgba(255,255,255,0.3);}
   .pitch-row{display:flex; justify-content:space-around; align-items:flex-start; position:relative;}
   .p-chip{display:flex; flex-direction:column; align-items:center; gap:3px; min-width:0; flex:1;}
   .p-num{width:28px; height:28px; border-radius:50%; background:#fff; color:#111; font-weight:700; font-size:0.75rem; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 3px rgba(0,0,0,0.4);}
   .p-name{font-size:0.62rem; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,0.6); text-align:center; max-width:62px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+
+  /* ---- section titles ---- */
+  .section-card h2{display:flex; align-items:center; gap:8px;}
+  .section-card h2::before{content:""; width:3px; height:1.05em; background:var(--gold); border-radius:2px;}
+  .crest{width:20px; height:20px; object-fit:contain; flex:0 0 auto;}
+
+  /* ---- match stats ---- */
+  .stat-teams{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; margin:0 0 4px; background:var(--bg-elev); border:1px solid var(--line); border-radius:10px; font-weight:600; font-size:0.85rem;}
+  .stat-team{display:flex; align-items:center; gap:8px; min-width:0;}
+  .stat-team.right{justify-content:flex-end; text-align:right;}
+  .stat-team > span:not(.dot){overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .dot{width:9px; height:9px; border-radius:50%; flex:0 0 auto;}
+  .dot-a{background:var(--gold);} .dot-b{background:var(--green);}
+  .stat-group-title{color:var(--text-dim); font-family:'Oswald',sans-serif; font-size:0.72rem; letter-spacing:1.2px; text-transform:uppercase; margin:18px 0 4px;}
+  .stat-item{padding:8px 0 10px; border-bottom:1px solid var(--line);}
+  .stat-item:last-child{border-bottom:none;}
+  .stat-top{display:grid; grid-template-columns:1fr auto 1fr; align-items:baseline; gap:8px; margin-bottom:6px;}
+  .sl{font-size:0.74rem; color:var(--text-dim); text-align:center;}
+  .sv{font-family:'Oswald',sans-serif; font-size:1rem; font-weight:500; color:var(--text-dim);}
+  .sv-b{text-align:right;}
+  .sv.lead-a{color:var(--gold); font-weight:700;} .sv.lead-b{color:var(--green); font-weight:700;}
+  .stat-bar{display:flex; gap:3px; height:6px;}
+  .stat-bar span{display:block; height:100%; border-radius:3px;}
+  .sb-a{background:var(--gold);} .sb-b{background:var(--green);}
+  .stat-bar.empty span{background:var(--line);}
+
+  /* ---- head-to-head ---- */
+  .h2h-summary{display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; text-align:center;}
+  .h2h-side{display:flex; flex-direction:column; align-items:center; gap:2px; min-width:0;}
+  .h2h-side .crest{width:30px; height:30px; margin-bottom:2px;}
+  .h2h-name{font-size:0.78rem; font-weight:600; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .h2h-num{font-family:'Oswald',sans-serif; font-size:2rem; font-weight:700; line-height:1.1;}
+  .h2h-num.a{color:var(--gold);} .h2h-num.b{color:var(--green);} .h2h-num.d{color:var(--text-dim);}
+  .h2h-cap{font-size:0.62rem; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.9px;}
+  .h2h-split{display:flex; gap:3px; height:6px; margin:12px 0 4px;}
+  .h2h-split span{display:block; height:100%; border-radius:3px;}
+  .hs-a{background:var(--gold);} .hs-d{background:#8C8F86;} .hs-b{background:var(--green);}
+  .h2h-list-title{color:var(--text-dim); font-family:'Oswald',sans-serif; font-size:0.72rem; letter-spacing:1.2px; text-transform:uppercase; margin:16px 0 2px;}
+  .h2h-row{padding:9px 0; border-bottom:1px solid var(--line);}
+  .h2h-row:last-child{border-bottom:none;}
+  .h2h-meta{display:flex; justify-content:space-between; gap:10px; color:var(--text-dim); font-size:0.68rem; margin-bottom:5px;}
+  .h2h-comp{text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .h2h-line{display:grid; grid-template-columns:1fr 66px 1fr; align-items:center; gap:8px; font-size:0.85rem;}
+  .h2h-t{display:flex; align-items:center; gap:6px; min-width:0; color:var(--text-dim);}
+  .h2h-t .crest{width:16px; height:16px;}
+  .h2h-t > span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .h2h-t.right{justify-content:flex-end; text-align:right;}
+  .h2h-t.win{color:var(--text); font-weight:700;}
+  .h2h-s{font-family:'Oswald',sans-serif; font-size:1rem; color:var(--gold); text-align:center; background:var(--bg-elev); border:1px solid var(--line); border-radius:6px; padding:2px 0;}
+  .h2h-next{margin-top:10px; padding-top:10px; border-top:1px dashed var(--line); color:var(--text-dim); font-size:0.76rem;}
+
+  /* ---- recent form ---- */
+  .form-team{margin-bottom:16px;}
+  .form-team:last-child{margin-bottom:0;}
+  .form-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px;}
+  .form-who{display:flex; align-items:center; gap:8px; min-width:0; flex:1 1 auto;}
+  .form-name{font-weight:600; font-size:0.88rem; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .form-chips{white-space:nowrap; flex:0 0 auto;}
+  .fc{display:inline-block; width:20px; height:20px; line-height:20px; text-align:center; border-radius:50%; margin-left:4px; font-size:0.68rem; font-weight:700; font-style:normal; color:#fff;}
+  .form-chip{display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; font-size:0.68rem; font-weight:700; font-style:normal; color:#fff;}
+  .fc.won, .form-chip.won{background:var(--green);} .fc.lost, .form-chip.lost{background:var(--red);} .fc.draw, .form-chip.draw{background:#8C8F86;}
+  .form-line{display:grid; grid-template-columns:22px 1fr 46px 74px; gap:8px; align-items:center; font-size:0.78rem; padding:6px 0; border-top:1px solid var(--line); color:var(--text-dim);}
+  .form-opp{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .form-score{color:var(--text); font-weight:600; text-align:center;}
+  .form-date{text-align:right; font-size:0.7rem;}
 </style>
 </head>
 <body>
@@ -166,7 +204,7 @@
   <div id="form-wrap"></div>
 
   <footer>
-    <p>Live data via ESPN's public scoreboard and match-report feeds. Provided for reference — always confirm with your bookie before placing a bet.</p>
+    <p>Scores and stats are provided for reference — always confirm with your bookie before placing a bet.</p>
   </footer>
 </div>
 
@@ -369,20 +407,56 @@ function renderLineupTeam(teamName, teamLogo, formation, starters, bench) {
 // ESPN's header competitors carry the team id on `team.id` (and usually `id` too).
 function competitorTeamId(c) { return String((c && ((c.team && c.team.id) || c.id)) || ""); }
 
-function statBarRow(at, bt, an, bn, label) {
+function crestImg(url) { return url ? `<img class="crest" src="${esc(url)}" alt="" onerror="this.style.display='none'">` : ""; }
+
+function statBarRow(at, bt, an, bn, label, neutral) {
   const a = Number.isFinite(an) ? an : 0, b = Number.isFinite(bn) ? bn : 0;
   const total = a + b;
   const aPct = total > 0 ? (a / total) * 100 : 50;
   return `
-    <div class="stat-row">
-      <span class="val">${esc(at)}</span>
-      <div class="bar-wrap${total === 0 ? " empty" : ""}"><div class="bar-a" style="width:${aPct}%"></div><div class="bar-b" style="width:${100 - aPct}%"></div></div>
-      <span class="val">${esc(bt)}</span>
-    </div>
-    <div class="stat-label">${esc(label)}</div>`;
+    <div class="stat-item">
+      <div class="stat-top">
+        <span class="sv sv-a${a > b && !neutral ? " lead-a" : ""}">${esc(at)}</span>
+        <span class="sl">${esc(label)}</span>
+        <span class="sv sv-b${b > a && !neutral ? " lead-b" : ""}">${esc(bt)}</span>
+      </div>
+      <div class="stat-bar${total === 0 ? " empty" : ""}"><span class="sb-a" style="width:${aPct}%"></span><span class="sb-b" style="width:${100 - aPct}%"></span></div>
+    </div>`;
 }
 
+// The play-by-play lists EVERY commentary event of a match (often several hundred), so a
+// small page cuts off the later goals and cards. Ask for a big page and follow the rest.
+async function fetchPlays() {
+  const base = `https://sports.core.api.espn.com/v2/sports/soccer/leagues/${SLUG}/events/${EVENT_ID}/competitions/${EVENT_ID}/plays?limit=1000`;
+  const r = await fetchWithTimeout(base, 8000);
+  if (!r.ok) return { ok: false, httpStatus: r.status, data: null };
+  const first = await r.json();
+  let items = Array.isArray(first.items) ? first.items.slice() : [];
+  const pages = Math.min(Number(first.pageCount) || 1, 8);
+  if (pages > 1) {
+    const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, i) =>
+      fetchWithTimeout(`${base}&page=${i + 2}`, 8000).then((x) => (x.ok ? x.json() : null)).catch(() => null)));
+    rest.forEach((d) => { if (d && Array.isArray(d.items)) items = items.concat(d.items); });
+  }
+  return { ok: true, httpStatus: r.status, data: { items } };
+}
+
+// Never let one section's failure leave another stuck on "Loading…".
 async function loadMatchDetails() {
+  try {
+    await loadMatchDetailsInner();
+  } catch (e) {
+    console.error("match details failed:", e);
+    ["timeline-wrap", "stats-wrap", "lineups-wrap"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && (!el.innerHTML || /Loading match details/.test(el.innerHTML))) {
+        el.innerHTML = `<div class="section-card"><div class="empty-note">Couldn't load this section right now. Try reopening the match.</div></div>`;
+      }
+    });
+  }
+}
+
+async function loadMatchDetailsInner() {
   const timelineWrap = document.getElementById("timeline-wrap");
   const statsWrap = document.getElementById("stats-wrap");
   const lineupsWrap = document.getElementById("lineups-wrap");
@@ -391,8 +465,7 @@ async function loadMatchDetails() {
   const [summaryResult, playsResult] = await Promise.allSettled([
     fetchWithTimeout(`https://site.api.espn.com/apis/site/v2/sports/soccer/${SLUG}/summary?event=${EVENT_ID}`, 8000)
       .then(async (r) => ({ ok: r.ok, httpStatus: r.status, data: r.ok ? await r.json() : null })),
-    fetchWithTimeout(`https://sports.core.api.espn.com/v2/sports/soccer/leagues/${SLUG}/events/${EVENT_ID}/competitions/${EVENT_ID}/plays?limit=300`, 8000)
-      .then(async (r) => ({ ok: r.ok, httpStatus: r.status, data: r.ok ? await r.json() : null })),
+    fetchPlays(),
   ]);
 
   // Distinguish three real cases instead of collapsing them into one silent
@@ -407,7 +480,7 @@ async function loadMatchDetails() {
   // Names are ESPN's own boxscore keys (possessionPct, totalShots, accuratePasses,
   // totalTackles, interceptions ...), matched case-insensitively.
   const STAT_GROUPS = [
-    { title: "Match", stats: [["possessionPct", "Possession", true], ["wonCorners", "Corners"], ["foulsCommitted", "Fouls"], ["yellowCards", "Yellow Cards"], ["redCards", "Red Cards"], ["offsides", "Offsides"], ["saves", "Goalkeeper Saves"]] },
+    { title: "Match", stats: [["possessionPct", "Possession", true], ["wonCorners", "Corners"], ["foulsCommitted", "Fouls", false, true], ["yellowCards", "Yellow Cards", false, true], ["redCards", "Red Cards", false, true], ["offsides", "Offsides", false, true], ["saves", "Goalkeeper Saves"]] },
     { title: "Attack", stats: [["totalShots", "Shots"], ["shotsOnTarget", "Shots on Target"], ["blockedShots", "Blocked Shots"], ["shotPct", "Shot Accuracy", true], ["penaltyKickShots", "Penalties Taken"], ["penaltyKickGoals", "Penalties Scored"]] },
     { title: "Passing", stats: [["totalPasses", "Passes"], ["accuratePasses", "Accurate Passes"], ["passPct", "Pass Accuracy", true], ["totalCrosses", "Crosses"], ["accurateCrosses", "Accurate Crosses"], ["crossPct", "Cross Accuracy", true], ["totalLongBalls", "Long Balls"], ["accurateLongBalls", "Accurate Long Balls"], ["longballPct", "Long Ball Accuracy", true]] },
     { title: "Defending", stats: [["totalTackles", "Tackles"], ["effectiveTackles", "Tackles Won"], ["tacklePct", "Tackle Success", true], ["interceptions", "Interceptions"], ["totalClearance", "Clearances"], ["effectiveClearance", "Effective Clearances"]] },
@@ -422,11 +495,11 @@ async function loadMatchDetails() {
     const homeBox = boxTeams.find((t) => hdrHomeId && t.team && String(t.team.id) === hdrHomeId)
       || boxTeams.find((t) => t.homeAway === "home") || boxTeams[0];
     const awayBox = boxTeams.find((t) => t !== homeBox) || boxTeams[1];
-    const readStats = (box) => { const m = {}; ((box && box.statistics) || []).forEach((x) => { if (x && x.name) m[String(x.name).toLowerCase()] = x; }); return m; };
+    const readStats = (box) => { const m = {}; (Array.isArray(box && box.statistics) ? box.statistics : []).forEach((x) => { if (x && x.name) m[String(x.name).toLowerCase()] = x; }); return m; };
     const hSt = readStats(homeBox), aSt = readStats(awayBox);
     const numOf = (x) => { if (!x) return NaN; const v = parseFloat(x.value); return Number.isFinite(v) ? v : parseFloat(x.displayValue); };
     const known = new Set();
-    const rowFor = (key, label, isPct) => {
+    const rowFor = (key, label, isPct, neutral) => {
       const k = key.toLowerCase();
       known.add(k);
       const a = hSt[k], b = aSt[k];
@@ -443,10 +516,10 @@ async function loadMatchDetails() {
         at = fmt(an, at); bt = fmt(bn, bt);
         if (frac) { ba = an * 100; bb = bn * 100; }
       }
-      return statBarRow(at, bt, ba, bb, label);
+      return statBarRow(at, bt, ba, bb, label, neutral);
     };
     const groupHtml = STAT_GROUPS.map((g) => {
-      const rows = g.stats.map(([k, l, p]) => rowFor(k, l, p)).join("");
+      const rows = g.stats.map(([k, l, p, n]) => rowFor(k, l, p, n)).join("");
       return rows ? `<div class="stat-group-title">${g.title}</div>${rows}` : "";
     }).join("");
     const prettify = (n) => String(n).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
@@ -456,17 +529,21 @@ async function loadMatchDetails() {
     statsHtml = groupHtml + (extras ? `<div class="stat-group-title">More</div>${extras}` : "");
   }
   if (statsHtml) {
-    statsWrap.innerHTML = `<div class="section-card"><h2>Match Stats</h2>${statsHtml}</div>`;
+    const statTeams = `<div class="stat-teams"><div class="stat-team"><span class="dot dot-a"></span>${crestImg(HOME_LOGO)}<span>${esc(HOME_NAME)}</span></div><div class="stat-team right"><span>${esc(AWAY_NAME)}</span>${crestImg(AWAY_LOGO)}<span class="dot dot-b"></span></div></div>`;
+    statsWrap.innerHTML = `<div class="section-card"><h2>Match Stats</h2>${statTeams}${statsHtml}</div>`;
   } else {
     const note = summaryInfo.networkError
       ? "Couldn't load this section — connection issue. Try reopening the match."
       : !summaryInfo.ok
-        ? "Couldn't load this section (ESPN returned an error). Try reopening the match."
+        ? "Couldn't load this section right now. Try reopening the match."
         : "Stats aren't available for this match yet.";
     statsWrap.innerHTML = `<div class="section-card"><h2>Match Stats</h2><div class="empty-note">${esc(note)}</div></div>`;
   }
 
-  // ---------- Timeline (goals + cards, with scorer/assist names from ESPN's text) ----------
+  // ---------- Timeline: goals + cards ----------
+  // Two sources: the play-by-play (richest text, includes assists) and the match's own key
+  // events (they arrive with the summary). Whichever lists more goals/cards wins; on a tie the
+  // play-by-play's fuller text is used.
   const items = (playsData && playsData.items) || [];
   const getTeamId = (play) => {
     if (!play.team) return null;
@@ -474,7 +551,7 @@ async function loadMatchDetails() {
     if (play.team.$ref) { const m = play.team.$ref.match(/teams\/(\d+)/); return m ? m[1] : null; }
     return null;
   };
-  const timeline = [];
+  const fromPlays = [];
   items.forEach((p) => {
     const typeText = (p.type && p.type.text) || "";
     const isGoal = p.scoringPlay === true;
@@ -484,20 +561,45 @@ async function loadMatchDetails() {
     const teamId = getTeamId(p);
     const clock = (p.clock && p.clock.displayValue) || "";
     const icon = isGoal ? "⚽" : isRed ? "🟥" : "🟨";
-    timeline.push({ clock, icon, desc: (p.text || typeText || "").trim(), teamId });
+    fromPlays.push({ clock, icon, desc: (p.text || typeText || "").trim(), teamId });
   });
 
+  const keyList = summary && Array.isArray(summary.keyEvents) ? summary.keyEvents : [];
+  const fromKey = [];
+  keyList.forEach((e) => {
+    const t = e.type || {};
+    const slug = String(t.type || "").toLowerCase(), label = String(t.text || "");
+    const both = slug + " " + label;
+    const isGoal = e.scoringPlay === true;
+    const isRed = !isGoal && /red-card|red card/i.test(both);
+    const isYellow = !isGoal && !isRed && /yellow/i.test(both);
+    if (!isGoal && !isRed && !isYellow) return;
+    const athlete = e.participants && e.participants[0] && e.participants[0].athlete;
+    const player = (athlete && (athlete.displayName || athlete.shortName)) || "";
+    const extra = /^goal$/i.test(label) || /^(red|yellow) card$/i.test(label) ? "" : label;
+    const text = String(e.text || "").trim();
+    fromKey.push({
+      clock: (e.clock && e.clock.displayValue) || "",
+      icon: isGoal ? "⚽" : isRed ? "🟥" : "🟨",
+      desc: text || (player ? `${player}${extra ? ` (${extra})` : ""}` : label),
+      teamId: e.team && e.team.id ? String(e.team.id) : null,
+      player,
+    });
+  });
+  const timeline = fromPlays.length >= fromKey.length ? fromPlays : fromKey;
+
+  const scoreTotal = parseFloat(HOME_SCORE) + parseFloat(AWAY_SCORE);
   let timelineNote;
   if (!IS_FINISHED && !IS_LIVE) {
     timelineNote = "Not available until the match starts.";
-  } else if (playsInfo.networkError) {
+  } else if (playsInfo.networkError && summaryInfo.networkError) {
     timelineNote = "Couldn't load this section — connection issue. Try reopening the match.";
-  } else if (!playsInfo.ok) {
-    timelineNote = `Couldn't load this section (ESPN returned an error). Try reopening the match.`;
-  } else if (items.length === 0) {
-    timelineNote = "ESPN hasn't published play-by-play commentary for this match — this happens for some lower-profile fixtures even when the score and stats are available.";
+  } else if (!playsInfo.ok && !summaryInfo.ok) {
+    timelineNote = "Couldn't load this section right now. Try reopening the match.";
+  } else if (scoreTotal > 0) {
+    timelineNote = "Goal details aren't available for this match yet.";
   } else {
-    timelineNote = "No goals or cards recorded.";
+    timelineNote = "No goals or cards in this match.";
   }
 
   timelineWrap.innerHTML = timeline.length
@@ -519,7 +621,7 @@ async function loadMatchDetails() {
     };
     const byTeam = { [homeTeamId]: {}, [awayTeamId]: {} };
     timeline.filter((t) => t.icon === "⚽").forEach((t) => {
-      const name = scorerNameFrom(t.desc);
+      const name = t.player || scorerNameFrom(t.desc);
       if (!name || !byTeam[t.teamId]) return;
       const key = name.split(" ").slice(-1)[0]; // last name, compact
       byTeam[t.teamId][key] = byTeam[t.teamId][key] || [];
@@ -564,8 +666,8 @@ async function loadMatchDetails() {
 
   function lineupsNote() {
     if (summaryInfo.networkError) return "Couldn't load this section — connection issue. Try reopening the match.";
-    if (!summaryInfo.ok) return "Couldn't load this section (ESPN returned an error). Try reopening the match.";
-    if (IS_LIVE || IS_FINISHED) return "ESPN hasn't published lineups for this match.";
+    if (!summaryInfo.ok) return "Couldn't load this section right now. Try reopening the match.";
+    if (IS_LIVE || IS_FINISHED) return "Lineups aren't available for this match.";
     return "Lineups are usually published shortly before kickoff — check back closer to the match.";
   }
 
@@ -609,15 +711,31 @@ async function loadMatchDetails() {
       const winnerId = competitorTeamId(m.hs > m.as ? m.h : m.a);
       if (winnerId === homeTeamId) homeWins++; else if (winnerId === awayTeamId) awayWins++;
     });
-    const strip = (homeTeamId && awayTeamId)
-      ? `<div class="h2h-strip"><span><b>${homeWins}</b>${esc(HOME_NAME)}</span><span><b>${draws}</b>Draws</span><span><b>${awayWins}</b>${esc(AWAY_NAME)}</span></div>` : "";
+    const haveIds = !!(homeTeamId && awayTeamId);
+    const summary = haveIds ? `
+      <div class="h2h-summary">
+        <div class="h2h-side">${crestImg(HOME_LOGO)}<div class="h2h-name">${esc(HOME_NAME)}</div><div class="h2h-num a">${homeWins}</div><div class="h2h-cap">Wins</div></div>
+        <div class="h2h-side"><div class="h2h-num d">${draws}</div><div class="h2h-cap">Draws</div></div>
+        <div class="h2h-side">${crestImg(AWAY_LOGO)}<div class="h2h-name">${esc(AWAY_NAME)}</div><div class="h2h-num b">${awayWins}</div><div class="h2h-cap">Wins</div></div>
+      </div>
+      <div class="h2h-split"><span class="hs-a" style="flex:${homeWins}"></span><span class="hs-d" style="flex:${draws}"></span><span class="hs-b" style="flex:${awayWins}"></span></div>` : "";
+    const shown = meetings.slice(0, 10);
+    const rows = shown.map((m) => {
+      const hWin = m.hs > m.as, aWin = m.as > m.hs;
+      const logo = (c) => crestImg(c.team && c.team.logo);
+      return `
+        <div class="h2h-row">
+          <div class="h2h-meta"><span>${esc(fmtDate(m.date))}</span><span class="h2h-comp">${esc(m.comp)}</span></div>
+          <div class="h2h-line">
+            <span class="h2h-t right${hWin ? " win" : ""}"><span>${esc(teamName(m.h.team))}</span>${logo(m.h)}</span>
+            <b class="h2h-s">${m.hs} - ${m.as}</b>
+            <span class="h2h-t${aWin ? " win" : ""}">${logo(m.a)}<span>${esc(teamName(m.a.team))}</span></span>
+          </div>
+        </div>`;
+    }).join("");
     const next = nextMeeting
       ? `<div class="h2h-next">Next meeting: ${esc(teamName(nextMeeting.sd.h.team))} vs ${esc(teamName(nextMeeting.sd.a.team))}${nextMeeting.ev.competitionName ? " · " + esc(nextMeeting.ev.competitionName) : ""} · ${nextMeeting.ev.timeValid === false ? "date to be confirmed" : esc(fmtDate(nextMeeting.ev.date))}</div>` : "";
-    h2hWrap.innerHTML = `<div class="section-card"><h2>Head-to-Head</h2>${strip}${meetings.slice(0, 10).map((m) => `
-      <div class="h2h-row">
-        <div class="h2h-meta">${esc(fmtDate(m.date))}${m.comp ? " · " + esc(m.comp) : ""}</div>
-        <div class="h2h-line"><span>${esc(teamName(m.h.team))}</span><b class="h2h-s">${m.hs} - ${m.as}</b><span class="h2h-r">${esc(teamName(m.a.team))}</span></div>
-      </div>`).join("")}${next}</div>`;
+    h2hWrap.innerHTML = `<div class="section-card"><h2>Head-to-Head</h2>${summary}<div class="h2h-list-title">Last ${shown.length} meeting${shown.length === 1 ? "" : "s"}</div>${rows}${next}</div>`;
   } else if (summaryInfo.networkError || !summaryInfo.ok) {
     h2hWrap.innerHTML = `<div class="section-card"><h2>Head-to-Head</h2><div class="empty-note">Couldn't load this section — connection issue. Try reopening the match.</div></div>`;
   } else {
@@ -627,15 +745,15 @@ async function loadMatchDetails() {
   const lastFive = (summary && Array.isArray(summary.lastFiveGames) ? summary.lastFiveGames : [])
     .filter((e) => e && Array.isArray(e.events) && e.events.length)
     .sort((x, y) => (competitorTeamId(y) === homeTeamId ? 1 : 0) - (competitorTeamId(x) === homeTeamId ? 1 : 0));
-  formWrap.innerHTML = lastFive.length ? `<div class="section-card"><h2>Recent Form</h2>${lastFive.map((entry) => `
+  const resultClass = (g) => { const r = String(g.gameResult || "").toUpperCase(); return r === "W" ? "won" : r === "L" ? "lost" : "draw"; };
+  formWrap.innerHTML = lastFive.length ? `<div class="section-card"><h2>Recent Form</h2>${lastFive.map((entry) => {
+    const games = entry.events.slice(0, 5);
+    return `
     <div class="form-team">
-      <div class="form-head">${entry.team && entry.team.logo ? `<img src="${esc(entry.team.logo)}" alt="" onerror="this.style.display='none'">` : ""}${esc(teamName(entry.team))}</div>
-      ${entry.events.slice(0, 5).map((g) => {
-        const r = String(g.gameResult || "").toUpperCase();
-        const cls = r === "W" ? "won" : r === "L" ? "lost" : "draw";
-        return `<div class="form-line"><span class="form-chip ${cls}">${esc(r || "-")}</span><span class="form-score">${esc(g.score || "")}</span><span>vs ${esc(g.opponent && (g.opponent.displayName || g.opponent.name) || "")}</span>${g.gameDate ? `<span style="margin-left:auto;">${esc(fmtDate(g.gameDate))}</span>` : ""}</div>`;
-      }).join("")}
-    </div>`).join("")}</div>` : "";
+      <div class="form-head"><span class="form-who">${crestImg(entry.team && entry.team.logo)}<span class="form-name">${esc(teamName(entry.team))}</span></span>
+        <span class="form-chips">${games.map((g) => `<i class="fc ${resultClass(g)}">${esc(String(g.gameResult || "-").toUpperCase())}</i>`).join("")}</span></div>
+      ${games.map((g) => `<div class="form-line"><span class="form-chip ${resultClass(g)}">${esc(String(g.gameResult || "-").toUpperCase())}</span><span class="form-opp">vs ${esc((g.opponent && (g.opponent.displayName || g.opponent.name)) || "")}</span><span class="form-score">${esc(g.score || "")}</span><span class="form-date">${g.gameDate ? esc(fmtDate(g.gameDate)) : ""}</span></div>`).join("")}
+    </div>`; }).join("")}</div>` : "";
 }
 </script>
 </body>
